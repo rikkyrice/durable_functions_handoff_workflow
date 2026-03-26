@@ -1,0 +1,45 @@
+services:
+  durable:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "7074:7071"
+    environment:
+      - FUNCTIONS_WORKER_RUNTIME=python
+      # Point Functions host to Azurite within the docker network
+      - AzureWebJobsStorage=DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://azurite:10000/devstoreaccount1;QueueEndpoint=http://azurite:10001/devstoreaccount1;TableEndpoint=http://azurite:10002/devstoreaccount1;
+      - AzureWebJobsScriptRoot=/workspace/functions
+      - PYTHONPATH=/workspace
+      - TZ=Asia/Tokyo
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite:3.35.0
+    container_name: azurite
+    ports:
+      - "10000:10000"  # Blob
+      - "10001:10001"  # Queue
+      - "10002:10002"  # Table
+    command: azurite --silent --blobHost 0.0.0.0 --queueHost 0.0.0.0 --tableHost 0.0.0.0
+  aspire:
+    container_name: "aspire"
+    image: "mcr.microsoft.com/dotnet/aspire-dashboard:latest"
+    environment:
+      - DOTNET_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS=true
+    ports:
+      - 18888:18888
+      - 4317:18889
+      - 4318:18890
+  # ──────────────────────────────────────────────────────────
+  # FastMCP Weather MCP Server (port 3002)
+  #   Open-Meteo を使った天気情報取得 (APIキー不要)
+  # ──────────────────────────────────────────────────────────
+  weather-mcp-server:
+    build:
+      context: ./mcp
+      dockerfile: weather.Dockerfile
+    container_name: weather-mcp
+    ports:
+      - "3002:3002"
+    environment:
+      PORT: "3002"
+    restart: unless-stopped
